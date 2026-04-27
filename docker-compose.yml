@@ -1,0 +1,24 @@
+services:
+  xray:
+    image: ghcr.io/xtls/xray-core:latest
+    container_name: xray-trojan-ws
+    restart: unless-stopped
+    command: ["run", "-config", "/etc/xray/config.json"]
+    ports:
+      - "127.0.0.1:10000:10000"
+    volumes:
+      - ./xray/config.json:/etc/xray/config.json:ro
+
+  panel-api:
+    build:
+      context: ./panel-api
+    container_name: vpn-panel-api
+    restart: unless-stopped
+    env_file:
+      - ./panel-api/.env
+    ports:
+      - "127.0.0.1:19080:19080"
+    volumes:
+      - ./panel-api/data:/app/data
+      - ./xray/config.json:/app/xray/config.json
+      - /var/run/docker.sock:/var/run/docker.sock

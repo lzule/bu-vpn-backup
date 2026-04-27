@@ -1,0 +1,21 @@
+# secrets
+secrets.env
+panel-api/.env
+panel-api/admin-credentials.txt
+xray/config.json
+clash-verge-sample.yaml
+nginx/*.conf
+
+# runtime data
+panel-api/data/
+*.db
+*.db-wal
+*.db-shm
+
+# local/system
+.DS_Store
+*.log
+backup-output/
+
+# cert files (managed by system paths, do not archive in repo)
+certs/

@@ -1,0 +1,872 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VPN 管理控制台</title>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --panel: #ffffff;
+      --panel-soft: #f8fbff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --primary: #1e40af;
+      --primary-soft: #dbeafe;
+      --danger: #dc2626;
+      --ok: #16a34a;
+      --warn: #d97706;
+      --shadow: 0 18px 32px rgba(15, 23, 42, 0.07);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background:
+        radial-gradient(1200px 400px at 90% -10%, #dbeafe 0%, transparent 65%),
+        radial-gradient(1000px 380px at -10% -10%, #e2e8f0 0%, transparent 60%),
+        var(--bg);
+      color: var(--text);
+      font-family: "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+    }
+
+    .container { max-width: 1280px; margin: 28px auto; padding: 0 16px; }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .hidden { display: none !important; }
+
+    .login-wrap { min-height: calc(100vh - 56px); display: grid; place-items: center; }
+
+    .login-card {
+      width: min(460px, 100%);
+      padding: 28px;
+      background: linear-gradient(180deg, #ffffff, #f8fbff);
+    }
+
+    .login-title { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: 0.4px; }
+    .login-sub { margin: 10px 0 18px; color: var(--muted); font-size: 14px; line-height: 1.6; }
+
+    .field { margin-bottom: 12px; }
+    .field label { display: block; margin-bottom: 6px; font-size: 13px; color: #334155; }
+
+    input, select, button {
+      width: 100%;
+      height: 42px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      padding: 0 12px;
+      font-size: 14px;
+      color: var(--text);
+      background: #fff;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: #93c5fd;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 600;
+      transition: transform .15s ease, box-shadow .15s ease, opacity .15s ease;
+    }
+
+    button:hover { transform: translateY(-1px); box-shadow: 0 8px 16px rgba(30, 64, 175, .2); }
+    button.alt { background: #475569; }
+    button.ghost { background: #e2e8f0; color: #0f172a; }
+    button.danger { background: var(--danger); }
+    button.slim { width: auto; min-width: 88px; padding: 0 12px; }
+
+    .err { color: #b91c1c; min-height: 20px; margin-top: 10px; font-size: 13px; }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .title { margin: 0; font-size: 24px; font-weight: 700; }
+    .sub { margin-top: 4px; color: var(--muted); font-size: 13px; }
+
+    .action-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .status-bar {
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 13px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: #334155;
+    }
+    .status-ok { border-color: #bbf7d0; background: #f0fdf4; color: #166534; }
+    .status-degraded { border-color: #fde68a; background: #fffbeb; color: #92400e; }
+    .status-error { border-color: #fecaca; background: #fef2f2; color: #991b1b; }
+
+    .tabs { display: inline-flex; gap: 6px; background: #e2e8f0; border-radius: 10px; padding: 4px; margin-bottom: 12px; }
+    .tab-btn { width: auto; min-width: 110px; height: 34px; background: transparent; color: #334155; box-shadow: none; }
+    .tab-btn:hover { transform: none; box-shadow: none; }
+    .tab-btn.active { background: #fff; color: #0f172a; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08); }
+
+    .grid-kpi {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(160px, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .kpi {
+      padding: 14px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, #fff, var(--panel-soft));
+    }
+
+    .kpi .label { color: var(--muted); font-size: 12px; margin-bottom: 8px; }
+    .kpi .value { font-size: 24px; font-weight: 700; letter-spacing: .2px; }
+
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 1.8fr 1fr;
+      gap: 12px;
+    }
+
+    .block { padding: 14px; }
+    .block h3 { margin: 0; font-size: 16px; }
+    .block-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .inline-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .inline-controls select { width: auto; min-width: 120px; }
+
+    .chart { width: 100%; height: 300px; }
+
+    table { width: 100%; border-collapse: collapse; }
+    th, td {
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      font-size: 13px;
+      vertical-align: top;
+    }
+    th { color: var(--muted); font-weight: 600; white-space: nowrap; }
+
+    .tag {
+      display: inline-block;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 12px;
+      border: 1px solid transparent;
+    }
+    .tag-ok { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+    .tag-off { background: #f1f5f9; color: #475569; border-color: #e2e8f0; }
+
+    .users-tools {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .users-tools input { width: 240px; }
+    .users-tools .search { width: 220px; }
+
+    .users-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr);
+      gap: 12px;
+      align-items: start;
+    }
+
+    .users-meta {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 2px;
+    }
+
+    .table-wrap {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: auto;
+      max-height: 520px;
+      background: #fff;
+    }
+
+    .table-manage thead th {
+      position: sticky;
+      top: 0;
+      background: #f8fafc;
+      z-index: 1;
+    }
+    .table-manage tbody tr:nth-child(even) { background: #fcfdff; }
+    .table-manage tbody tr:hover { background: #f1f5f9; }
+    .table-manage th, .table-manage td { vertical-align: middle; }
+    .table-manage .t-left { text-align: left; }
+    .table-manage .t-center { text-align: center; }
+    .table-manage .t-right { text-align: right; font-variant-numeric: tabular-nums; }
+    .table-manage .name-cell { font-weight: 600; color: #1e293b; }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+    }
+    .actions .slim { min-width: 76px; height: 34px; }
+
+    .preview-meta {
+      margin-bottom: 10px;
+      display: grid;
+      gap: 8px;
+    }
+    .preview-field label {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .preview-field .val {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #f8fafc;
+      padding: 10px 12px;
+      min-height: 40px;
+      color: #0f172a;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      word-break: break-all;
+    }
+    .preview-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .msg { min-height: 20px; font-size: 13px; color: #1f2937; margin-top: 8px; }
+    .msg.ok { color: #166534; }
+    .msg.err { color: #b91c1c; }
+
+    pre {
+      margin: 0;
+      background: #f8fafc;
+      color: #0f172a;
+      border-radius: 12px;
+      border: 1px solid #dbe3ef;
+      padding: 12px;
+      min-height: 260px;
+      max-height: 460px;
+      overflow: auto;
+      font-size: 12px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    @media (max-width: 1080px) {
+      .grid-kpi { grid-template-columns: repeat(2, minmax(160px, 1fr)); }
+      .dashboard-grid { grid-template-columns: 1fr; }
+      .chart { height: 260px; }
+      .users-layout { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 640px) {
+      .container { padding: 0 10px; }
+      .grid-kpi { grid-template-columns: 1fr; }
+      .topbar { flex-direction: column; align-items: flex-start; }
+      .users-tools input { width: 100%; }
+      .action-row button { flex: 1; min-width: 100px; }
+      .preview-actions button { flex: 1; min-width: 120px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <section id="loginWrap" class="login-wrap">
+      <div class="card login-card">
+        <h2 class="login-title">管理员登录</h2>
+        <p class="login-sub">使用管理员账号和密码进入控制台。</p>
+        <div class="field">
+          <label for="username">管理员账号</label>
+          <input id="username" placeholder="请输入账号" value="admin" />
+        </div>
+        <div class="field">
+          <label for="password">登录密码</label>
+          <input id="password" type="password" placeholder="请输入密码" />
+        </div>
+        <button onclick="login()">登录控制台</button>
+        <div id="loginMsg" class="err"></div>
+      </div>
+    </section>
+
+    <section id="app" class="hidden">
+      <div class="card topbar">
+        <div>
+          <h1 class="title">VPN 运营控制台</h1>
+          <div id="adminMeta" class="sub"></div>
+        </div>
+        <div class="action-row">
+          <button class="ghost slim" onclick="refreshAll()">刷新数据</button>
+          <button class="danger slim" onclick="logout()">退出</button>
+        </div>
+      </div>
+
+      <div id="collectorStatus" class="status-bar">采集中...</div>
+
+      <div class="tabs">
+        <button id="tabDashboard" class="tab-btn active" onclick="switchTab('dashboard')">运营看板</button>
+        <button id="tabUsers" class="tab-btn" onclick="switchTab('users')">用户管理</button>
+      </div>
+
+      <section id="dashboardSection" class="card block">
+        <div class="grid-kpi">
+          <div class="kpi"><div class="label">总流量</div><div id="kTotal" class="value">-</div></div>
+          <div class="kpi"><div class="label">今日流量</div><div id="kToday" class="value">-</div></div>
+          <div class="kpi"><div class="label">在线用户（5分钟）</div><div id="kOnline" class="value">-</div></div>
+          <div class="kpi"><div class="label">账号总数</div><div id="kUsers" class="value">-</div></div>
+        </div>
+
+        <div class="dashboard-grid">
+          <div class="card block">
+            <div class="block-head">
+              <h3>流量趋势</h3>
+              <div class="inline-controls">
+                <select id="rangeSel" onchange="loadSeries()">
+                  <option value="24h">最近24小时</option>
+                  <option value="7d">最近7天</option>
+                  <option value="30d">最近30天</option>
+                </select>
+                <select id="userSel" onchange="loadSeries()"></select>
+              </div>
+            </div>
+            <div id="trendChart" class="chart"></div>
+          </div>
+
+          <div class="card block">
+            <div class="block-head"><h3>Top 用户（7天）</h3></div>
+            <div id="topChart" class="chart"></div>
+          </div>
+        </div>
+
+        <div class="card block" style="margin-top:12px;">
+          <div class="block-head">
+            <h3>流量排行</h3>
+            <div class="inline-controls">
+              <select id="rankRange" onchange="loadRank()">
+                <option value="day">24小时</option>
+                <option value="week">7天</option>
+                <option value="month">30天</option>
+              </select>
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr><th>#</th><th>用户</th><th>状态</th><th>上行</th><th>下行</th><th>总量</th><th>最近活跃</th></tr>
+            </thead>
+            <tbody id="rankBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="usersSection" class="card block hidden">
+        <div class="users-layout">
+          <div class="card block">
+            <div class="block-head">
+              <h3>账号管理</h3>
+              <div class="users-tools">
+                <input id="newUser" placeholder="新用户名（3-32位：字母数字_-）" />
+                <input id="userSearch" class="search" placeholder="筛选用户（按用户名）" />
+                <button class="slim" onclick="createUser()">创建用户</button>
+              </div>
+            </div>
+            <div id="msg" class="msg"></div>
+            <div id="usersMeta" class="users-meta">共 0 个用户</div>
+            <div class="table-wrap">
+              <table class="table-manage">
+                <thead>
+                  <tr>
+                    <th class="t-center">ID</th>
+                    <th class="t-left">用户名</th>
+                    <th class="t-center">状态</th>
+                    <th class="t-right">总上行</th>
+                    <th class="t-right">总下行</th>
+                    <th class="t-center">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="usersBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card block">
+            <div class="block-head">
+              <h3>订阅与配置预览</h3>
+              <div class="preview-actions">
+                <button class="ghost slim" onclick="copySubUrl()">复制订阅链接</button>
+                <button class="ghost slim" onclick="copyYaml()">复制配置内容</button>
+              </div>
+            </div>
+            <div class="preview-meta">
+              <div class="preview-field">
+                <label>当前用户</label>
+                <div id="previewUser" class="val">未选择</div>
+              </div>
+              <div class="preview-field">
+                <label>订阅地址</label>
+                <div id="previewSubUrl" class="val">请选择用户后查看</div>
+              </div>
+            </div>
+            <pre id="yaml"></pre>
+          </div>
+        </div>
+      </section>
+    </section>
+  </div>
+
+  <script>
+    let token = '';
+    let users = [];
+    let currentSubData = null;
+    let trendChart;
+    let topChart;
+
+    function formatBytes(v) {
+      const n = Number(v || 0);
+      if (!Number.isFinite(n) || n <= 0) return '0 B';
+      const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+      let i = 0;
+      let x = n;
+      while (x >= 1024 && i < units.length - 1) { x /= 1024; i += 1; }
+      return `${x.toFixed(x >= 100 ? 0 : x >= 10 ? 1 : 2)} ${units[i]}`;
+    }
+
+    function fmtTime(t) {
+      if (!t) return '-';
+      const d = new Date(t);
+      if (Number.isNaN(d.getTime())) return '-';
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+    }
+
+    function setMsg(id, text, type) {
+      const el = document.getElementById(id);
+      el.innerText = text || '';
+      if (!el.classList) return;
+      el.classList.remove('ok', 'err');
+      if (type === 'ok') el.classList.add('ok');
+      if (type === 'err') el.classList.add('err');
+    }
+
+    function renderCollectorStatus(data) {
+      const el = document.getElementById('collectorStatus');
+      if (!el) return;
+      const status = data.collectorStatus || 'init';
+      const lag = Number.isFinite(data.sampleLagSeconds) ? `${data.sampleLagSeconds}s` : '-';
+      const sample = data.lastSampleAt ? fmtTime(data.lastSampleAt) : '-';
+      const err = data.collectorError ? ` | 错误：${data.collectorError}` : '';
+      el.className = 'status-bar';
+      if (status === 'ok') el.classList.add('status-ok');
+      if (status === 'degraded') el.classList.add('status-degraded');
+      if (status === 'error') el.classList.add('status-error');
+      const statusLabel = status === 'ok' ? '正常' : status === 'degraded' ? '降级' : status === 'error' ? '异常' : '初始化中';
+      el.innerText = `采集状态：${statusLabel} | 最近采样：${sample} | 延迟：${lag}${err}`;
+    }
+
+    async function api(url, options = {}) {
+      const headers = options.headers || {};
+      if (!options.noJson) headers['Content-Type'] = 'application/json';
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+      const res = await fetch(url, { ...options, headers });
+      const text = await res.text();
+      let data;
+      try { data = JSON.parse(text); } catch { data = text; }
+      if (!res.ok) throw new Error(data.error || text || 'request failed');
+      return data;
+    }
+
+    function switchTab(tab) {
+      const dashboard = tab === 'dashboard';
+      document.getElementById('dashboardSection').classList.toggle('hidden', !dashboard);
+      document.getElementById('usersSection').classList.toggle('hidden', dashboard);
+      document.getElementById('tabDashboard').classList.toggle('active', dashboard);
+      document.getElementById('tabUsers').classList.toggle('active', !dashboard);
+    }
+
+    function ensureCharts() {
+      if (!trendChart) trendChart = echarts.init(document.getElementById('trendChart'));
+      if (!topChart) topChart = echarts.init(document.getElementById('topChart'));
+    }
+
+    async function login() {
+      try {
+        const data = await api('/api/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({
+            username: document.getElementById('username').value,
+            password: document.getElementById('password').value
+          })
+        });
+        token = data.token;
+        document.getElementById('loginWrap').classList.add('hidden');
+        document.getElementById('app').classList.remove('hidden');
+        const me = await api('/api/auth/me');
+        document.getElementById('adminMeta').innerText = `管理员：${me.username} | 登录方式：账号密码`;
+        await refreshAll();
+      } catch (e) {
+        setMsg('loginMsg', e.message);
+      }
+    }
+
+    async function logout() {
+      await api('/api/auth/logout', { method: 'POST' });
+      location.reload();
+    }
+
+    function fillUserSelect() {
+      const sel = document.getElementById('userSel');
+      const oldVal = sel.value;
+      sel.innerHTML = '<option value="">全部用户</option>';
+      users.forEach((u) => {
+        const op = document.createElement('option');
+        op.value = String(u.id);
+        op.textContent = `${u.username}${u.enabled ? '' : ' (禁用)'}`;
+        sel.appendChild(op);
+      });
+      if ([...sel.options].some(o => o.value === oldVal)) sel.value = oldVal;
+    }
+
+    function renderUsersTable() {
+      const body = document.getElementById('usersBody');
+      body.innerHTML = '';
+      const query = (document.getElementById('userSearch')?.value || '').trim().toLowerCase();
+      const filtered = query ? users.filter((u) => String(u.username).toLowerCase().includes(query)) : users;
+      document.getElementById('usersMeta').innerText = `共 ${users.length} 个用户，当前显示 ${filtered.length} 个`;
+
+      if (!filtered.length) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td class="t-center" colspan="6" style="padding:18px;color:#64748b;">没有匹配的用户</td>`;
+        body.appendChild(tr);
+        return;
+      }
+
+      filtered.forEach((u) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="t-center">${u.id}</td>
+          <td class="t-left name-cell">${u.username}</td>
+          <td class="t-center">${u.enabled ? '<span class="tag tag-ok">启用</span>' : '<span class="tag tag-off">禁用</span>'}</td>
+          <td class="t-right">${formatBytes(u.total_up)}</td>
+          <td class="t-right">${formatBytes(u.total_down)}</td>
+          <td class="t-center">
+            <div class="actions">
+              <button class="slim" onclick="toggleUser(${u.id})">${u.enabled ? '禁用' : '启用'}</button>
+              <button class="alt slim" onclick="resetPwd(${u.id})">重置密码</button>
+              <button class="ghost slim" onclick="showSub(${u.id})">查看订阅</button>
+              <button class="alt slim" onclick="resetSub(${u.id})">重置订阅</button>
+              <button class="danger slim" onclick="delUser(${u.id})">删除</button>
+            </div>
+          </td>
+        `;
+        body.appendChild(tr);
+      });
+    }
+
+    function renderSubPreview(data) {
+      const yamlEl = document.getElementById('yaml');
+      const userEl = document.getElementById('previewUser');
+      const urlEl = document.getElementById('previewSubUrl');
+      if (!data) {
+        userEl.innerText = '未选择';
+        urlEl.innerText = '请选择用户后查看';
+        yamlEl.innerText = '请在左侧点击“查看订阅”，这里会显示订阅链接和 Clash 配置预览。';
+        return;
+      }
+      userEl.innerText = data.username || '-';
+      urlEl.innerText = data.subUrl || '-';
+      yamlEl.innerText = `${data.subUrl || ''}\n\n${data.yamlPreview || ''}`.trim();
+    }
+
+    async function copyText(value, okMsg) {
+      const text = String(value || '');
+      if (!text) return setMsg('msg', '没有可复制的内容', 'err');
+      try {
+        await navigator.clipboard.writeText(text);
+        setMsg('msg', okMsg, 'ok');
+      } catch (_e) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        setMsg('msg', okMsg, 'ok');
+      }
+    }
+
+    async function copySubUrl() {
+      await copyText(currentSubData?.subUrl, '订阅链接已复制');
+    }
+
+    async function copyYaml() {
+      await copyText(currentSubData?.yamlPreview, '配置内容已复制');
+    }
+
+    async function loadOverview() {
+      const [basic, traffic] = await Promise.all([
+        api('/api/stats/overview'),
+        api('/api/stats/traffic/overview')
+      ]);
+
+      document.getElementById('kTotal').innerText = formatBytes((traffic.totalUp || 0) + (traffic.totalDown || 0));
+      document.getElementById('kToday').innerText = formatBytes((traffic.todayUp || 0) + (traffic.todayDown || 0));
+      document.getElementById('kOnline').innerText = String(traffic.onlineUsers || 0);
+      document.getElementById('kUsers').innerText = String(basic.totalUsers || 0);
+      renderCollectorStatus(traffic);
+
+      ensureCharts();
+      const topUsers = Array.isArray(traffic.topUsers) ? traffic.topUsers : [];
+      const topList = topUsers
+        .map((x) => ({ username: x.username, total: Number(x.up || 0) + Number(x.down || 0) }))
+        .sort((a, b) => b.total - a.total)
+        .slice(0, 10);
+      topChart.setOption({
+        backgroundColor: 'transparent',
+        tooltip: {
+          trigger: 'axis',
+          axisPointer: { type: 'shadow', shadowStyle: { color: 'rgba(30,64,175,0.08)' } },
+          backgroundColor: 'rgba(255,255,255,0.96)',
+          borderColor: '#bfdbfe',
+          borderWidth: 1,
+          textStyle: { color: '#0f172a' },
+          extraCssText: 'box-shadow:0 10px 24px rgba(15,23,42,.12);border-radius:10px;padding:10px 12px;',
+          formatter(params) {
+            const p = params?.[0];
+            const idx = Number(p?.dataIndex ?? -1);
+            const rank = idx >= 0 ? `TOP ${idx + 1}` : '';
+            return `${rank}${rank ? '<br/>' : ''}${p?.name || ''}<br/>7天流量：${formatBytes(p?.value || 0)}`;
+          }
+        },
+        grid: { left: 120, right: 94, top: 22, bottom: 8, containLabel: false },
+        xAxis: {
+          type: 'value',
+          splitLine: { lineStyle: { color: '#e2e8f0' } },
+          axisLabel: { color: '#64748b', formatter: (v) => formatBytes(v) }
+        },
+        yAxis: {
+          type: 'category',
+          inverse: true,
+          data: topList.map(x => x.username),
+          axisTick: { show: false },
+          axisLine: { show: false },
+          axisLabel: {
+            color: '#334155',
+            fontWeight: 600,
+            width: 100,
+            overflow: 'truncate',
+            formatter(value, idx) {
+              const rank = idx + 1;
+              return `TOP${rank}  ${value}`;
+            }
+          }
+        },
+        series: [{
+          type: 'bar',
+          data: topList.map(x => x.total),
+          barWidth: 14,
+          showBackground: true,
+          backgroundStyle: { color: '#eef2ff', borderRadius: [0, 7, 7, 0] },
+          itemStyle: {
+            borderRadius: [0, 7, 7, 0],
+            color(params) {
+              const idx = params.dataIndex;
+              if (idx === 0) return '#2563eb';
+              if (idx === 1) return '#3b82f6';
+              if (idx === 2) return '#60a5fa';
+              return new echarts.graphic.LinearGradient(0, 0, 1, 0, [
+                { offset: 0, color: '#93c5fd' },
+                { offset: 1, color: '#3b82f6' }
+              ]);
+            }
+          },
+          label: {
+            show: true,
+            position: 'right',
+            distance: 8,
+            width: 80,
+            overflow: 'truncate',
+            color: '#1e293b',
+            fontWeight: 700,
+            formatter: ({ value }) => formatBytes(value)
+          },
+          labelLayout: { hideOverlap: true }
+        }],
+        graphic: topList.length ? [] : [{
+          type: 'text',
+          left: 'center',
+          top: 'middle',
+          style: {
+            text: '暂无 7 天流量数据',
+            fill: '#94a3b8',
+            fontSize: 13,
+            fontWeight: 500
+          }
+        }]
+      });
+    }
+
+    async function loadSeries() {
+      const range = document.getElementById('rangeSel').value;
+      const userId = document.getElementById('userSel').value;
+      const q = userId ? `?range=${range}&userId=${encodeURIComponent(userId)}` : `?range=${range}`;
+      const data = await api(`/api/stats/traffic/series${q}`);
+
+      ensureCharts();
+      trendChart.setOption({
+        tooltip: {
+          trigger: 'axis',
+          formatter(params) {
+            const idx = params[0].dataIndex;
+            const total = data.total[idx] || 0;
+            return `${data.labels[idx]}<br/>上行：${formatBytes(data.up[idx])}<br/>下行：${formatBytes(data.down[idx])}<br/>总计：${formatBytes(total)}`;
+          }
+        },
+        legend: { data: ['上行', '下行', '总量'] },
+        grid: { left: 14, right: 12, top: 34, bottom: 18, containLabel: true },
+        xAxis: { type: 'category', data: data.labels, axisLabel: { color: '#475569' } },
+        yAxis: { type: 'value', axisLabel: { formatter: (v) => formatBytes(v) } },
+        series: [
+          { name: '上行', type: 'line', smooth: true, data: data.up, itemStyle: { color: '#2563eb' } },
+          { name: '下行', type: 'line', smooth: true, data: data.down, itemStyle: { color: '#0ea5e9' } },
+          { name: '总量', type: 'bar', data: data.total, itemStyle: { color: 'rgba(37,99,235,0.20)' }, barMaxWidth: 16 }
+        ]
+      });
+    }
+
+    async function loadRank() {
+      const range = document.getElementById('rankRange').value;
+      const data = await api(`/api/stats/traffic/users?range=${range}&page=1&pageSize=30`);
+      const body = document.getElementById('rankBody');
+      body.innerHTML = '';
+      data.items.forEach((item, idx) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${idx + 1}</td>
+          <td>${item.username}</td>
+          <td>${item.enabled ? '<span class="tag tag-ok">启用</span>' : '<span class="tag tag-off">禁用</span>'}</td>
+          <td>${formatBytes(item.up)}</td>
+          <td>${formatBytes(item.down)}</td>
+          <td>${formatBytes(item.total)}</td>
+          <td>${fmtTime(item.last_seen_at)}</td>
+        `;
+        body.appendChild(tr);
+      });
+    }
+
+    async function refreshUsers() {
+      users = await api('/api/users');
+      renderUsersTable();
+      fillUserSelect();
+    }
+
+    async function refreshAll() {
+      try {
+        await Promise.all([refreshUsers(), loadOverview()]);
+        await Promise.all([loadSeries(), loadRank()]);
+        setMsg('msg', '', '');
+      } catch (e) {
+        setMsg('msg', e.message, 'err');
+      }
+    }
+
+    async function createUser() {
+      try {
+        const username = document.getElementById('newUser').value.trim();
+        if (!username) return setMsg('msg', '请输入用户名', 'err');
+        const data = await api('/api/users', { method: 'POST', body: JSON.stringify({ username }) });
+        setMsg('msg', `创建成功：${data.username}，初始密码：${data.password}`, 'ok');
+        document.getElementById('newUser').value = '';
+        await refreshAll();
+      } catch (e) {
+        setMsg('msg', e.message, 'err');
+      }
+    }
+
+    async function toggleUser(id) {
+      try { await api(`/api/users/${id}/toggle`, { method: 'POST' }); await refreshAll(); }
+      catch (e) { setMsg('msg', e.message, 'err'); }
+    }
+
+    async function resetPwd(id) {
+      try {
+        const data = await api(`/api/users/${id}/reset-password`, { method: 'POST' });
+        setMsg('msg', `用户 ${data.username} 新密码：${data.password}`, 'ok');
+        await refreshUsers();
+      } catch (e) { setMsg('msg', e.message, 'err'); }
+    }
+
+    async function resetSub(id) {
+      try {
+        const data = await api(`/api/users/${id}/reset-sub-token`, { method: 'POST' });
+        setMsg('msg', `新订阅链接：${location.origin}${data.sub_url}`, 'ok');
+      } catch (e) { setMsg('msg', e.message, 'err'); }
+    }
+
+    async function delUser(id) {
+      if (!confirm('确认删除该用户？')) return;
+      try {
+        await api(`/api/users/${id}`, { method: 'DELETE' });
+        setMsg('msg', '用户已删除', 'ok');
+        await refreshAll();
+      } catch (e) { setMsg('msg', e.message, 'err'); }
+    }
+
+    async function showSub(id) {
+      try {
+        const data = await api(`/api/users/${id}/subscription`);
+        currentSubData = data;
+        renderSubPreview(data);
+        setMsg('msg', `已加载 ${data.username} 的订阅配置`, 'ok');
+        switchTab('users');
+      } catch (e) {
+        setMsg('msg', e.message, 'err');
+      }
+    }
+
+    window.addEventListener('resize', () => {
+      if (trendChart) trendChart.resize();
+      if (topChart) topChart.resize();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !document.getElementById('app').classList.contains('hidden')) return;
+      if (e.key === 'Enter' && !document.getElementById('loginWrap').classList.contains('hidden')) login();
+    });
+
+    document.getElementById('userSearch').addEventListener('input', () => {
+      renderUsersTable();
+    });
+
+    renderSubPreview(null);
+  </script>
+</body>
+</html>

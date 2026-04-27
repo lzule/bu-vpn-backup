@@ -1,0 +1,24 @@
+proxies:
+  - name: "vpn-user1"
+    type: trojan
+    server: vpn.example.com
+    port: 443
+    password: "replace-user1-password"
+    sni: vpn.example.com
+    skip-cert-verify: false
+    network: ws
+    ws-opts:
+      path: "/replace-with-random-ws-path"
+      headers:
+        Host: vpn.example.com
+
+proxy-groups:
+  - name: Proxy
+    type: select
+    proxies:
+      - vpn-user1
+
+mode: rule
+rules:
+  - MATCH,Proxy
+
